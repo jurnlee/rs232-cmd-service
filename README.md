@@ -3,32 +3,35 @@
 ## 项目结构
 
 ```text
-TSP00-shutdown-service/
-  src/
-    go.mod
-    go.sum
+rs232-shutdown-service/
+  src/                                   # Go源码根目录
+    go.mod                               # 模块定义与依赖声明
+    go.sum                               # 依赖校验锁定
     cmd/
       service/
-        main.go
+        main.go                          # 程序入口与命令分发
     internal/
       config/
-        config.go
+        config.go                        # 配置加载/默认值/校验
       service/
-        host.go
+        host.go                          # Windows服务生命周期与主流程
       serial/
-        listener.go
+        listener.go                      # 串口监听/读取/重连
       parser/
-        signal_parser.go
+        signal_parser.go                 # 关机信号解析（支持HEX）
       safety/
-        controller.go
+        controller.go                    # 防抖与最小间隔控制
       executor/
-        shutdown_executor.go
+        shutdown_executor.go             # Windows关机命令执行
+      logger/
+        logger.go                        # 日志模块（按天滚动，保留7天）
   config/
-    config.json
+    config.json                          # 默认运行配置模板
+  dist/                                  # 预留发布目录
   installer/
-    installer.iss
-  install-service.bat
-  uninstall-service.bat
+    installer.iss                        # Inno Setup安装脚本（含向导）
+  install-service.bat                    # 创建并启动服务
+  uninstall-service.bat                  # 停止并删除服务
 ```
 
 ## 开发与调试
@@ -36,7 +39,7 @@ TSP00-shutdown-service/
 ### 1) 环境准备
 - Windows 10/11
 - Go 1.22+
-- 串口设备或串口模拟工具（用于发送 `SHUTDOWN`）
+- 串口设备或串口模拟工具（用于发送相应指令码）
 
 ### 2) 配置文件
 编辑 `config/config.json`：
