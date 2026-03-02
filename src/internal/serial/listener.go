@@ -1,7 +1,6 @@
 package serial
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"log"
@@ -28,7 +27,7 @@ func NewListener(cfg Config) *Listener {
 	return &Listener{cfg: cfg}
 }
 
-func (l *Listener) Run(ctx context.Context, out chan<- string, errCh chan<- error) {
+func (l *Listener) Run(ctx context.Context, out chan<- []byte, errCh chan<- error) {
 	backoff := time.Second
 	for {
 		select {
@@ -62,9 +61,8 @@ func (l *Listener) Run(ctx context.Context, out chan<- string, errCh chan<- erro
 	}
 }
 
-func (l *Listener) readLoop(ctx context.Context, port goserial.Port, out chan<- string, errCh chan<- error) {
+func (l *Listener) readLoop(ctx context.Context, port goserial.Port, out chan<- []byte, errCh chan<- error) {
 	buf := make([]byte, 256)
-	var acc bytes.Buffer
 	for {
 		select {
 		case <-ctx.Done():
@@ -81,24 +79,11 @@ func (l *Listener) readLoop(ctx context.Context, port goserial.Port, out chan<- 
 			continue
 		}
 
-		acc.Write(buf[:n])
-		for {
-			raw := acc.Bytes()
-			idx := bytes.IndexByte(raw, '\n')
-			if idx < 0 {
-				break
-			}
-
-			frame := strings.TrimRight(string(raw[:idx]), "\r")
-			select {
-			case out <- frame:
-			case <-ctx.Done():
-				return
-			}
-
-			rest := append([]byte(nil), raw[idx+1:]...)
-			acc.Reset()
-			acc.Write(rest)
+		chunk := append([]byte(nil), buf[:n]...)
+		select {
+		case out <- chunk:
+		case <-ctx.Done():
+			return
 		}
 	}
 }

@@ -1,6 +1,6 @@
 [Setup]
 AppName=RS232 Shutdown Service
-AppVersion=1.0.0
+AppVersion=1.0.1
 DefaultDirName={autopf}\RS232ShutdownService
 DefaultGroupName=RS232ShutdownService
 OutputBaseFilename=rs232-shutdown-setup

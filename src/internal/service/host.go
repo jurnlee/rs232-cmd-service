@@ -2,10 +2,12 @@ package service
 
 import (
 	"context"
+	"encoding/hex"
 	"fmt"
 	"log"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
@@ -163,7 +165,7 @@ func runPipeline(ctx context.Context, cfg *config.Config) error {
 		ReadTimeoutMs: cfg.Serial.ReadTimeoutMs,
 	})
 
-	frames := make(chan string, 100)
+	frames := make(chan []byte, 100)
 	errCh := make(chan error, 16)
 	go l.Run(ctx, frames, errCh)
 
@@ -176,10 +178,9 @@ func runPipeline(ctx context.Context, cfg *config.Config) error {
 			log.Println("[service] stopping")
 			return nil
 		case frame := <-frames:
-			log.Printf("[serial] frame received raw=%q", frame)
+			log.Printf("[serial] data received bytes=%d hex=%s", len(frame), stringsToSpacedHex(frame))
 			ev, ok := p.Parse(frame)
 			if !ok {
-				log.Printf("[parser] frame ignored raw=%q", frame)
 				continue
 			}
 			log.Printf("[parser] shutdown signal matched raw=%q", ev.Raw)
@@ -198,4 +199,19 @@ func runPipeline(ctx context.Context, cfg *config.Config) error {
 			log.Printf("[serial] error: %v", err)
 		}
 	}
+}
+
+func stringsToSpacedHex(b []byte) string {
+	if len(b) == 0 {
+		return ""
+	}
+	raw := strings.ToUpper(hex.EncodeToString(b))
+	var out strings.Builder
+	for i := 0; i < len(raw); i += 2 {
+		if i > 0 {
+			out.WriteByte(' ')
+		}
+		out.WriteString(raw[i : i+2])
+	}
+	return out.String()
 }
