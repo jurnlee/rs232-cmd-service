@@ -3,11 +3,9 @@ package service
 import (
 	"context"
 	"fmt"
-	"io"
 	"log"
 	"os"
 	"os/signal"
-	"path/filepath"
 	"syscall"
 	"time"
 
@@ -16,6 +14,7 @@ import (
 
 	"rs232-shutdown-service/internal/config"
 	"rs232-shutdown-service/internal/executor"
+	"rs232-shutdown-service/internal/logger"
 	"rs232-shutdown-service/internal/parser"
 	"rs232-shutdown-service/internal/safety"
 	"rs232-shutdown-service/internal/serial"
@@ -73,14 +72,14 @@ func UninstallService(serviceName string) error {
 }
 
 func RunService(cfg *config.Config) error {
-	if err := setupLog(cfg.LogPath); err != nil {
+	if err := logger.Init(cfg.LogPath); err != nil {
 		return err
 	}
 	return svc.Run(cfg.ServiceName, &windowsService{cfg: cfg})
 }
 
 func RunDebug(cfg *config.Config) error {
-	if err := setupLog(cfg.LogPath); err != nil {
+	if err := logger.Init(cfg.LogPath); err != nil {
 		return err
 	}
 	log.Println("[service] run in debug mode")
@@ -169,16 +168,21 @@ func runPipeline(ctx context.Context, cfg *config.Config) error {
 	go l.Run(ctx, frames, errCh)
 
 	log.Printf("[service] started, com=%s, signal=%s", cfg.ComPort, cfg.ShutdownSignal)
+	log.Printf("[serial] listening port=%s baud=%d dataBits=%d parity=%s stopBits=%d timeoutMs=%d",
+		cfg.ComPort, cfg.Serial.BaudRate, cfg.Serial.DataBits, cfg.Serial.Parity, cfg.Serial.StopBits, cfg.Serial.ReadTimeoutMs)
 	for {
 		select {
 		case <-ctx.Done():
 			log.Println("[service] stopping")
 			return nil
 		case frame := <-frames:
+			log.Printf("[serial] frame received raw=%q", frame)
 			ev, ok := p.Parse(frame)
 			if !ok {
+				log.Printf("[parser] frame ignored raw=%q", frame)
 				continue
 			}
+			log.Printf("[parser] shutdown signal matched raw=%q", ev.Raw)
 			allow, reason := s.Allow(ev.ReceivedAt)
 			if !allow {
 				log.Printf("[safety] reject event, reason=%s", reason)
@@ -187,23 +191,11 @@ func runPipeline(ctx context.Context, cfg *config.Config) error {
 			log.Printf("[executor] shutdown triggered by frame=%q", ev.Raw)
 			if err := e.Execute(ctx); err != nil {
 				log.Printf("[executor] shutdown failed: %v", err)
+			} else {
+				log.Printf("[executor] shutdown command executed successfully")
 			}
 		case err := <-errCh:
 			log.Printf("[serial] error: %v", err)
 		}
 	}
-}
-
-func setupLog(path string) error {
-	if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
-		return fmt.Errorf("create log dir failed: %w", err)
-	}
-	f, err := os.OpenFile(path, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0644)
-	if err != nil {
-		return fmt.Errorf("open log file failed: %w", err)
-	}
-	mw := io.MultiWriter(os.Stdout, f)
-	log.SetOutput(mw)
-	log.SetFlags(log.Ldate | log.Ltime | log.Lmicroseconds)
-	return nil
 }

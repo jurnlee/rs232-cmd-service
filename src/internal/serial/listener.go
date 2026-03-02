@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"log"
 	"strings"
 	"time"
 
@@ -43,6 +44,7 @@ func (l *Listener) Run(ctx context.Context, out chan<- string, errCh chan<- erro
 			StopBits: toStopBits(l.cfg.StopBits),
 		})
 		if err != nil {
+			log.Printf("[serial] open failed port=%s err=%v retry_in=%s", l.cfg.PortName, err, backoff)
 			sendErr(errCh, err)
 			if !sleepOrDone(ctx, backoff) {
 				return
@@ -51,9 +53,11 @@ func (l *Listener) Run(ctx context.Context, out chan<- string, errCh chan<- erro
 			continue
 		}
 
+		log.Printf("[serial] open success port=%s", l.cfg.PortName)
 		_ = port.SetReadTimeout(time.Duration(l.cfg.ReadTimeoutMs) * time.Millisecond)
 		backoff = time.Second
 		l.readLoop(ctx, port, out, errCh)
+		log.Printf("[serial] read loop ended port=%s, reconnecting", l.cfg.PortName)
 		_ = port.Close()
 	}
 }

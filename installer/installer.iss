@@ -14,9 +14,6 @@ Source: "..\config\config.json"; DestDir: "{app}\config"; Flags: ignoreversion
 Source: "..\install-service.bat"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\uninstall-service.bat"; DestDir: "{app}"; Flags: ignoreversion
 
-[Run]
-Filename: "{app}\install-service.bat"; Flags: runhidden runascurrentuser
-
 [UninstallRun]
 Filename: "{app}\uninstall-service.bat"; Flags: runhidden runascurrentuser
 
@@ -165,6 +162,7 @@ procedure CurStepChanged(CurStep: TSetupStep);
 var
   ConfigPath: string;
   JsonText: string;
+  ResultCode: Integer;
 begin
   if CurStep = ssPostInstall then
   begin
@@ -172,5 +170,18 @@ begin
     JsonText := BuildConfigJson();
     if not SaveStringToFile(ConfigPath, JsonText, False) then
       RaiseException('写入配置文件失败: ' + ConfigPath);
+
+    if not Exec(
+      ExpandConstant('{app}\install-service.bat'),
+      '',
+      ExpandConstant('{app}'),
+      SW_HIDE,
+      ewWaitUntilTerminated,
+      ResultCode
+    ) then
+      RaiseException('执行服务安装脚本失败');
+
+    if ResultCode <> 0 then
+      RaiseException('服务安装脚本返回错误码: ' + IntToStr(ResultCode));
   end;
 end;
