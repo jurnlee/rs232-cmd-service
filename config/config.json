@@ -1,0 +1,16 @@
+{
+  "serviceName": "RS232ShutdownService",
+  "comPort": "COM3",
+  "serial": {
+    "baudRate": 9600,
+    "dataBits": 8,
+    "parity": "N",
+    "stopBits": 1,
+    "readTimeoutMs": 500
+  },
+  "shutdownSignal": "SHUTDOWN",
+  "debounceMs": 5000,
+  "minShutdownIntervalSec": 60,
+  "logPath": "C:\\ProgramData\\RS232ShutdownService\\logs\\service.log",
+  "enabled": true
+}
