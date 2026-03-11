@@ -14,7 +14,7 @@ import (
 	"golang.org/x/sys/windows/svc"
 	"golang.org/x/sys/windows/svc/mgr"
 
-	"rs232-shutdown-service/internal/config"
+	"rs232-shutdown-service/config"
 	"rs232-shutdown-service/internal/executor"
 	"rs232-shutdown-service/internal/logger"
 	"rs232-shutdown-service/internal/parser"

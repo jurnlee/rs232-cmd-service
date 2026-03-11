@@ -11,6 +11,5 @@
   "shutdownSignal": "AA BB CC 01 01 00 02 DD EE FF",
   "debounceMs": 5000,
   "minShutdownIntervalSec": 60,
-  "logPath": "C:\\ProgramData\\RS232ShutdownService\\logs\\service.log",
-  "enabled": true
+  "logPath": "C:\\ProgramData\\RS232ShutdownService\\logs\\service.log"
 }

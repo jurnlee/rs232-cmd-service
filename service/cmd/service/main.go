@@ -6,7 +6,7 @@ import (
 	"log"
 	"os"
 
-	"rs232-shutdown-service/internal/config"
+	"rs232-shutdown-service/config"
 	"rs232-shutdown-service/internal/logger"
 	"rs232-shutdown-service/internal/service"
 )

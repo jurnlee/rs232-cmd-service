@@ -6,7 +6,7 @@
 *.dylib
 *.test
 *.out
-
+dist/
 !dist/**
 
 # Installer outputs
@@ -21,3 +21,5 @@ logs/
 Thumbs.db
 *.tmp
 *.swp
+
+node_modules/

@@ -1,21 +1,38 @@
 [Setup]
 AppName=RS232 Shutdown Service
-AppVersion=1.0.1
+AppVersion={#AppVersion}
 DefaultDirName={autopf}\RS232ShutdownService
 DefaultGroupName=RS232ShutdownService
 OutputBaseFilename=rs232-shutdown-setup
 Compression=lzma
 SolidCompression=yes
 PrivilegesRequired=admin
+OutputDir=Output
 
 [Files]
-Source: "..\rs232-shutdown-service.exe"; DestDir: "{app}"; Flags: ignoreversion
+; Service executable
+Source: "..\dist\rs232-shutdown-service.exe"; DestDir: "{app}"; Flags: ignoreversion
+; GUI executable
+Source: "..\dist\rs232-gui.exe"; DestDir: "{app}"; Flags: ignoreversion
+; Configuration
 Source: "..\config\config.json"; DestDir: "{app}\config"; Flags: ignoreversion
-Source: "..\install-service.bat"; DestDir: "{app}"; Flags: ignoreversion
-Source: "..\uninstall-service.bat"; DestDir: "{app}"; Flags: ignoreversion
+; Helper scripts
+Source: "..\service\install-service.bat"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\service\uninstall-service.bat"; DestDir: "{app}"; Flags: ignoreversion
+
+[Icons]
+Name: "{group}\RS232 Shutdown Service GUI"; Filename: "{app}\rs232-gui.exe"
+Name: "{group}\Uninstall"; Filename: "{uninstallexe}"
+Name: "{autodesktop}\RS232 Shutdown Service"; Filename: "{app}\rs232-gui.exe"; Tasks: desktopicon
+
+[Tasks]
+Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
 [UninstallRun]
 Filename: "{app}\uninstall-service.bat"; Flags: runhidden runascurrentuser
+
+[Run]
+Filename: "{app}\rs232-gui.exe"; Description: "启动管理界面"; Flags: nowait postinstall skipifsilent
 
 [Code]
 var
@@ -155,7 +172,7 @@ begin
   SignalPage.Add('读超时 readTimeoutMs:', False);
   SignalPage.Values[0] := '500';
   SignalPage.Add('关机信号 shutdownSignal:', False);
-  SignalPage.Values[1] := 'SHUTDOWN';
+  SignalPage.Values[1] := 'AA BB CC 01 01 00 02 DD EE FF';
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
