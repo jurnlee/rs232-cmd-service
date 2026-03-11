@@ -1,13 +1,14 @@
 # Go build outputs
-*.exe
+bin/
 *.exe~
 *.dll
 *.so
 *.dylib
 *.test
 *.out
+
 dist/
-!dist/**
+
 
 # Installer outputs
 installer/Output/
